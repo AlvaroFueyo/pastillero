@@ -164,6 +164,7 @@ input,textarea{font-size:19px;min-height:52px;border:2px solid var(--line);borde
 .comp h3{font-size:19px;color:var(--mut)}
 .comp ul{margin:4px 0 0;padding-left:22px}
 .comp li{margin:3px 0}
+.para{display:inline-block;font-size:15px;font-weight:700;background:#e8eef4;color:var(--main);border-radius:6px;padding:1px 8px;margin-left:4px;white-space:nowrap}
 details{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:16px}
 summary{font-weight:700;font-size:20px;cursor:pointer;min-height:44px;display:flex;align-items:center}
 details ul{padding-left:22px}
@@ -422,7 +423,7 @@ function drawMet(){
  let last='Todavía no se ha anotado ninguna vez.';
  if(u){const h=new Date(u.hora),dd=ymd(h),dif=Date.now()-h,sig=new Date(h.getTime()+R.horas*36e5);
   last=esc(`Última vez: ${dd===today()?'hoy':dd===addD(today(),-1)?'ayer':corto(dd)} a las ${hhmm(h)}${dif<48*36e5?' (hace '+hace(dif)+')':''}${u.por?', por '+u.por:''}.`)+(sig>new Date()?esc(`El informe dice cada ${R.horas} horas: la siguiente, no antes de las ${hhmm(sig)}${ymd(sig)!==today()?' de '+(ymd(sig)===addD(today(),1)?'mañana':corto(ymd(sig))):''}.`).replace(/^/,'<br>'):'');}
- $('cMet').innerHTML=`<h2>Si tiene dolor: ${esc(R.n)}</h2><p>${esc(R.d)}</p><p class="lastm">${last}</p>
+ $('cMet').innerHTML=`<h2>Si tiene dolor: ${esc(R.n)}</h2><p>${esc(R.d)}</p>${R.nota?`<p class="muted">${esc(R.nota)}</p>`:''}<p class="lastm">${last}</p>
   <button class="big red" data-a="met">Anotar que se le ha dado</button>
   ${lst.length?`<p style="margin-top:12px"><b>${S.day===today()?'Hoy':'Este día'}:</b></p><ul class="rows">${lst.map(m=>`<li><span>${esc(hhmm(m.hora))}${m.por?' · '+esc(m.por):''}</span><button class="lnk" data-a="metdel" data-id="${esc(m.id)}">Borrar</button></li>`).join('')}</ul>`:''}`;
 }
@@ -489,13 +490,14 @@ setInterval(()=>{if(!document.hidden&&!$('app').hidden&&S.view==='hoy'&&$('sheet
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('app').hidden){if(S.view==='hoy')cargarDia(true)}});
 
 /* ---------- PASTILLEROS ---------- */
+const tag=x=>x.para?` <span class="para">${esc(x.para)}</span>`:'';
 function drawPas(){
  const P=S.plan,grupos={};
  P.tomas.forEach(t=>{(grupos[t.past]=grupos[t.past]||[]).push(t)});
  const nombres={verde:'Pastillero pequeño verde',blanco:'Pastillero grande blanco',azul:'Pastillero pequeño azul'};
- let h=Object.keys(grupos).map(p=>`<section class="pbox" style="--pc:${COL[p]}"><h2>${dot(p)}${esc(nombres[p]||'Pastillero '+p)}</h2>${grupos[p].map(t=>{const m=t.meds.filter(x=>!x.aparte);return `<div class="comp"><h3>${esc(t.n)} · ${esc(t.ini)}</h3><ul>${m.map(x=>`<li><b>${esc(x.n)}</b>: ${esc(x.d)}</li>`).join('')}</ul></div>`}).join('')}</section>`).join('');
- const apa=[];P.tomas.forEach(t=>t.meds.filter(x=>x.aparte).forEach(x=>apa.push(`<li><b>${esc(x.n)}</b>: ${esc(x.d)}${x.nota?' ('+esc(x.nota)+')':''}, ${esc(t.n.toLowerCase())}</li>`)));
- h+=`<section class="pbox" style="--pc:#9aa6b2"><h2>No van en el pastillero</h2><ul style="padding-left:22px">${apa.join('')}<li><b>${esc(P.rescate.n)}</b>: ${esc(P.rescate.d)}</li>${P.nodiarias.map(n=>`<li><b>${esc(n.n)}</b>: ${esc(n.d)}</li>`).join('')}${(P.otros||[]).map(o=>`<li>${esc(o)}</li>`).join('')}</ul></section>`;
+ let h=Object.keys(grupos).map(p=>`<section class="pbox" style="--pc:${COL[p]}"><h2>${dot(p)}${esc(nombres[p]||'Pastillero '+p)}</h2>${grupos[p].map(t=>{const m=t.meds.filter(x=>!x.aparte);return `<div class="comp"><h3>${esc(t.n)} · ${esc(t.ini)}</h3><ul>${m.map(x=>`<li><b>${esc(x.n)}</b>: ${esc(x.d)}${tag(x)}</li>`).join('')}</ul></div>`}).join('')}</section>`).join('');
+ const apa=[];P.tomas.forEach(t=>t.meds.filter(x=>x.aparte).forEach(x=>apa.push(`<li><b>${esc(x.n)}</b>: ${esc(x.d)}${x.nota?' ('+esc(x.nota)+')':''}, ${esc(t.n.toLowerCase())}${tag(x)}</li>`)));
+ h+=`<section class="pbox" style="--pc:#9aa6b2"><h2>No van en el pastillero</h2><ul style="padding-left:22px">${apa.join('')}<li><b>${esc(P.rescate.n)}</b>: ${esc(P.rescate.d)}${tag(P.rescate)}</li>${P.nodiarias.map(n=>`<li><b>${esc(n.n)}</b>: ${esc(n.d)}${tag(n)}</li>`).join('')}${(P.otros||[]).map(o=>`<li>${esc(o)}</li>`).join('')}</ul></section>`;
  $('pasBox').innerHTML=h;
  $('cambiosIn').innerHTML=(P.cambios||[]).map(c=>`<h3 style="font-size:19px;margin-top:12px">${esc(c.t)}</h3>${c.aviso?`<p class="warnb">${esc(c.aviso)}</p>`:''}<ul>${c.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('');
  $('fuente').textContent=P.fuente||'';
