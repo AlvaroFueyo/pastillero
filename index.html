@@ -443,7 +443,7 @@ async function guardarToma(k,hora){
 }
 function dar(k){
  const t=T(k),now=new Date(),d=S.day,ini=at(d,t.ini),fin=at(d,t.fin);
- const enHora=d===today()&&now>=ini-60*6e4&&now<=fin+90*6e4;
+ const enHora=d===today()&&now.getTime()>=ini.getTime()-60*6e4&&now.getTime()<=fin.getTime()+90*6e4;
  const hecho=h=>guardarToma(k,h).then(()=>toast(`Anotado: ${t.n}, a las ${hhmm(h)}.`,async()=>{try{await rpc('desmarcar_toma',{p_fecha:d,p_toma:k});S.reg=null;cargarDia()}catch(e){fallo(e,'no se ha deshecho')}})).catch(e=>fallo(e));
  if(enHora){hecho(now);return}
  const opts=[{l:'A su hora',s:t.ini,cls:'pri',fn:()=>hecho(ini)}];
@@ -486,8 +486,11 @@ $('dNext').onclick=()=>{if(S.day<today()){S.day=addD(S.day,1);S.D=null;drawHoy()
 $('volver').onclick=()=>{S.day=today();S.D=null;drawHoy();cargarDia()};
 
 // refresco automático para ver lo que anotan los demás
-setInterval(()=>{if(!document.hidden&&!$('app').hidden&&S.view==='hoy'&&$('sheet').hidden)cargarDia(true)},30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('app').hidden){if(S.view==='hoy')cargarDia(true)}});
+// si la app se quedó abierta en «hoy» y cambia el día (medianoche), pasa sola al día nuevo
+let hoyVisto=today();
+function alDia(){const t=today();if(t!==hoyVisto){if(S.day===hoyVisto){S.day=t;S.D=null}hoyVisto=t;S.reg=null;if(S.view==='reg'){rango(30)}}}
+setInterval(()=>{alDia();if(!document.hidden&&!$('app').hidden&&S.view==='hoy'&&$('sheet').hidden)cargarDia(true)},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('app').hidden){alDia();if(S.view==='hoy')cargarDia(true)}});
 
 /* ---------- PASTILLEROS ---------- */
 const tag=x=>x.para?` <span class="para">${esc(x.para)}</span>`:'';
